@@ -1,178 +1,175 @@
 # Mini Audio-Story & Notification Gateway
 
-An integrated backend application built with **FastAPI, Strawberry GraphQL, Pydantic, and HTTPX**. The project combines story management, GraphQL queries, webhook notification processing, and external API communication.
+An integrated FastAPI backend that combines a story-management REST API,
+a Strawberry GraphQL API, webhook notification processing, and an
+asynchronous external API client.
 
-## 1. Project Overview
+> **Integration note:** The webhook endpoint in this project simulates
+> an incoming notification workflow. The external API client currently
+> uses JSONPlaceholder for demonstration and reverse-API practice. This
+> repository does **not** claim to have a live production connection to
+> Exoumic.
 
-The application combines three main modules:
+## Features
 
-1. **Story REST API:** Create, retrieve, update, partially update, and delete stories.
-2. **GraphQL API:** Query stories by ID, category, and tag, and add new stories.
-3. **Webhook & External API Integration:** Receive notification events, validate story references, and optionally retrieve external post data.
+-   REST API for creating, reading, updating, partially updating, and
+    deleting stories.
+-   GraphQL queries for all stories, a story by ID, stories by category,
+    and stories by tag.
+-   GraphQL mutation for adding a story.
+-   Shared in-memory story repository used by both REST and GraphQL.
+-   Webhook endpoint for processing `story.published`-style notification
+    events.
+-   Optional asynchronous request to JSONPlaceholder for an external
+    post.
+-   Pydantic request validation and FastAPI-generated OpenAPI
+    documentation.
+-   Automated webhook tests with `pytest`.
 
-## 2. Technology Stack
+## Technology Stack
 
-- Python 3.14
-- FastAPI
-- Uvicorn
-- Pydantic
-- Strawberry GraphQL
-- HTTPX
-- Pydantic Settings
-- Python Dotenv
-- Pytest
+-   Python 3.14
+-   FastAPI
+-   Pydantic and pydantic-settings
+-   Strawberry GraphQL
+-   HTTPX (async HTTP client)
+-   Uvicorn
+-   pytest
 
-## 3. Project Structure
+## Project Structure
 
-```text
+``` text
 mini-audio-story-gateway/
-│
+├── .gitignore
+├── README.md
+├── requirements.txt
 ├── app/
 │   ├── main.py
-│   │
 │   ├── api/
 │   │   └── routes/
 │   │       ├── stories.py
 │   │       └── webhooks.py
-│   │
 │   ├── core/
 │   │   └── config.py
-│   │
 │   ├── repositories/
 │   │   └── story_repository.py
-│   │
 │   ├── schemas/
 │   │   ├── story.py
 │   │   └── webhook.py
-│   │
 │   ├── services/
 │   │   ├── external_api.py
 │   │   ├── story_service.py
 │   │   └── webhook_service.py
-│   │
 │   └── graphql/
 │       ├── __init__.py
 │       ├── types.py
 │       ├── schema.py
 │       └── router.py
-│
-├── tests/
-│   └── test_webhooks.py
-│
-├── .gitignore
-├── README.md
-└── requirements.txt
+└── tests/
+    └── test_webhooks.py
 ```
 
-## 4. Installation and Setup
+## Requirements
 
-### Prerequisites
+-   Python 3.14 (or a compatible modern Python version)
+-   Git
+-   Internet access for the JSONPlaceholder integration test/manual
+    request
 
-- Python 3.14 or compatible Python version
-- Git
-- Visual Studio Code (recommended)
+## Installation
 
-### Step 1: Clone the repository
+### 1. Clone the repository
 
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+``` bash
+git clone https://github.com/abidur963/mini-audio-story-gateway.git
 cd mini-audio-story-gateway
 ```
 
-Replace `YOUR_GITHUB_REPOSITORY_URL` with the actual repository URL.
+### 2. Create and activate a virtual environment
 
-### Step 2: Create a virtual environment
+**Windows PowerShell:**
 
-```bash
-python -m venv venv
-```
-
-### Step 3: Activate the virtual environment
-
-Windows PowerShell:
-
-```powershell
+``` powershell
+py -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-### Step 4: Install dependencies
+If PowerShell blocks script activation, you can run the environment's
+Python executable directly:
 
-```bash
+``` powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 3. Install dependencies
+
+``` bash
 python -m pip install -r requirements.txt
 ```
 
-## 5. Configuration
+## Configuration
 
-The application uses Pydantic Settings to manage external API configuration.
+The application reads optional settings from environment variables or a
+local `.env` file.
 
-Default configuration:
+  ------------------------------------------------------------------------------------------
+  Variable                  Default                                  Description
+  ------------------------- ---------------------------------------- -----------------------
+  `EXTERNAL_API_BASE_URL`   `https://jsonplaceholder.typicode.com`   Base URL for the
+                                                                     demonstration external
+                                                                     API
 
-```text
+  `EXTERNAL_API_TIMEOUT`    `15.0`                                   HTTP request timeout in
+                                                                     seconds
+  ------------------------------------------------------------------------------------------
+
+Optional `.env` example:
+
+``` env
 EXTERNAL_API_BASE_URL=https://jsonplaceholder.typicode.com
 EXTERNAL_API_TIMEOUT=15.0
 ```
 
-You can create a local `.env` file in the project root to override configuration values.
+Keep `.env` private. It is excluded by `.gitignore`; do not commit real
+credentials or private tokens. The current JSONPlaceholder example does
+not require an API key.
 
-Example:
+## Run the Application
 
-```env
-EXTERNAL_API_BASE_URL=https://jsonplaceholder.typicode.com
-EXTERNAL_API_TIMEOUT=15.0
-```
+From the project root, with the virtual environment active:
 
-**Security:** Never commit your real `.env` file or credentials to GitHub. Keep `.env` in `.gitignore`.
-
-## 6. Run the Application
-
-Start the development server:
-
-```bash
+``` bash
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Application URL:
+The local application is available at:
 
-http://127.0.0.1:8000
+-   Home: http://127.0.0.1:8000/
+-   Health check: http://127.0.0.1:8000/health
+-   Swagger UI: http://127.0.0.1:8000/docs
+-   ReDoc: http://127.0.0.1:8000/redoc
+-   GraphQL: http://127.0.0.1:8000/graphql
 
-### API Documentation
+These are local development URLs, not a publicly hosted live demo.
 
-Swagger UI:
+## REST API
 
-http://127.0.0.1:8000/docs
+The REST API manages stories.
 
-ReDoc:
+  Method     Endpoint                Purpose                    Typical success status
+  ---------- ----------------------- -------------------------- ------------------------
+  `POST`     `/stories`              Create a story             `201`
+  `GET`      `/stories`              List all stories           `200`
+  `GET`      `/stories/{story_id}`   Retrieve one story         `200`
+  `PUT`      `/stories/{story_id}`   Replace a story            `200`
+  `PATCH`    `/stories/{story_id}`   Partially update a story   `200`
+  `DELETE`   `/stories/{story_id}`   Delete a story             `204`
 
-http://127.0.0.1:8000/redoc
+### Example: Create a story
 
-Health check:
+`POST /stories`
 
-http://127.0.0.1:8000/health
-
-## 7. REST API Endpoints
-
-The REST API provides story management operations.
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/stories` | Create a story |
-| GET | `/stories` | Retrieve all stories |
-| GET | `/stories/{story_id}` | Retrieve one story |
-| PUT | `/stories/{story_id}` | Replace a story |
-| PATCH | `/stories/{story_id}` | Partially update a story |
-| DELETE | `/stories/{story_id}` | Delete a story |
-
-### Example: Create a Story
-
-Endpoint:
-
-```http
-POST /stories
-```
-
-Request body:
-
-```json
+``` json
 {
   "title": "The Hidden Island",
   "author": "Abid",
@@ -183,42 +180,102 @@ Request body:
 }
 ```
 
-## 8. GraphQL API
+Use the Swagger UI at `/docs` to try each endpoint and inspect
+request/response schemas.
 
-GraphQL endpoint:
+## GraphQL API
 
-```text
-/graphql
+Open http://127.0.0.1:8000/graphql.
+
+### Query all stories
+
+``` graphql
+query {
+  allStories {
+    id
+    title
+    author
+    category
+    tags
+    published
+  }
+}
 ```
 
-Open the endpoint in your browser to use the GraphiQL interface.
+### Query one story by ID
 
-### Available Queries
-
-- `allStories` — Retrieve all stories.
-- `getStory` — Retrieve a story by ID.
-- `storiesByCategory` — Filter stories by category.
-- `storiesByTag` — Filter stories by tag.
-
-### Available Mutation
-
-- `addStory` — Create a new story through GraphQL.
-
-The REST and GraphQL modules share the same in-memory story repository.
-
-## 9. Webhook Integration
-
-Webhook endpoint:
-
-```http
-POST /webhooks/notifications
+``` graphql
+query {
+  getStory(id: 1) {
+    id
+    title
+    author
+    description
+    category
+    tags
+    published
+  }
+}
 ```
 
-The endpoint receives notification events and checks whether the referenced story exists.
+### Filter stories by category
 
-### Example Request
+``` graphql
+query {
+  storiesByCategory(category: "Adventure") {
+    id
+    title
+    category
+  }
+}
+```
 
-```json
+### Filter stories by tag
+
+``` graphql
+query {
+  storiesByTag(tag: "mystery") {
+    id
+    title
+    tags
+  }
+}
+```
+
+### Add a story
+
+``` graphql
+mutation {
+  addStory(
+    title: "Secret Garden"
+    author: "Abid"
+    description: "A story about a hidden garden."
+    category: "Fantasy"
+    tags: ["garden", "secret"]
+    published: true
+  ) {
+    id
+    title
+    author
+    category
+  }
+}
+```
+
+The REST and GraphQL APIs use the same in-memory repository, so stories
+created through one interface are visible through the other while the
+application is running.
+
+## Webhook Notification API
+
+The webhook endpoint accepts a notification payload and processes it
+against the local story repository.
+
+`POST /webhooks/notifications`
+
+### Example request
+
+``` json
 {
   "event": "story.published",
   "story_id": 1,
@@ -227,99 +284,100 @@ The endpoint receives notification events and checks whether the referenced stor
 }
 ```
 
-### Processing Workflow
+`external_post_id` is optional. When supplied, the service requests the
+matching post from JSONPlaceholder using HTTPX.
 
-1. Receive the incoming notification.
-2. Validate the request using Pydantic.
-3. Check whether the referenced story exists.
-4. Optionally retrieve an external post using HTTPX.
-5. Return the notification processing result.
+### Example successful response
 
-### Expected Responses
-
-| HTTP Status | Meaning |
-|---|---|
-| 200 | Notification processed successfully |
-| 404 | Referenced story not found |
-| 422 | Invalid request data |
-| 502 | External API request failed |
-
-## 10. External API Integration
-
-The application uses **JSONPlaceholder** as a demonstration external API.
-
-Example external endpoint:
-
-```text
-https://jsonplaceholder.typicode.com/posts/1
+``` json
+{
+  "status": "success",
+  "message": "Notification processed successfully",
+  "event": "story.published",
+  "story_id": 1,
+  "story_title": "The Hidden Island",
+  "notification": "Your story has been published.",
+  "external_post": {
+    "userId": 1,
+    "id": 1,
+    "title": "Example external post title",
+    "body": "Example external post body"
+  }
+}
 ```
 
-HTTPX handles asynchronous HTTP requests, response validation, and connection errors.
+The external post fields above are illustrative; the actual values are
+returned by JSONPlaceholder.
 
-The external post ID is optional in the webhook request.
+### Relevant response statuses
 
-**Integration note:** The current implementation demonstrates external API communication using JSONPlaceholder and a locally simulated webhook receiver. It does not yet establish a live connection to an Exoumic production webhook or service. Actual Exoumic integration requires its official API documentation and endpoint specifications.
+-   `200`: notification processed successfully.
+-   `404`: the requested story does not exist.
+-   `422`: the request body failed validation.
+-   `502`: the external API request could not be completed successfully.
 
-## 11. Automated Testing
+## External API Integration
 
-The project uses Pytest and FastAPI TestClient.
+The `ExternalAPIService` uses `httpx.AsyncClient` to retrieve a post
+from:
 
-Run all tests:
+``` text
+GET https://jsonplaceholder.typicode.com/posts/{post_id}
+```
 
-```bash
+This demonstrates an asynchronous outbound API request, timeout
+configuration, and handling of HTTP/network errors.
+
+**Scope limitation:** JSONPlaceholder is a public test API used for this
+demonstration. The webhook route is a locally implemented simulation; it
+is not evidence of a live Exoumic webhook subscription or production
+integration. A real Exoumic integration would require its official
+endpoint/event contract, authentication method, signature verification
+requirements, and approved credentials to be configured securely.
+
+## Run Tests
+
+Install the project dependencies, then run:
+
+``` bash
 python -m pytest -v
 ```
 
-Run webhook tests only:
+The webhook test suite covers:
 
-```bash
-python -m pytest tests/test_webhooks.py -v
-```
+-   Successful notification processing (with the external API call
+    mocked).
+-   Missing story handling (`404`).
+-   Invalid webhook payload handling (`422`).
 
-### Current Test Coverage
+Latest recorded test result during development: **3 passed**. Run the
+test command again after making changes to confirm the current result.
 
-| Test | Expected Result |
-|---|---|
-| Missing story | HTTP 404 |
-| Invalid webhook request | HTTP 422 |
-| Successful webhook | HTTP 200 |
+## Current Limitations
 
-Latest verified test result:
+-   Story data is stored in memory and is reset when the application
+    process restarts.
+-   JSONPlaceholder is a demonstration external API, not a production
+    Exoumic service.
+-   The webhook endpoint demonstrates local event processing; production
+    webhook security and provider-specific verification are not
+    implemented.
+-   The application has been tested locally; no public deployment URL is
+    provided.
 
-```text
-3 passed, 1 warning
-```
+## Possible Future Improvements
 
-The tests include a mocked external API response to avoid depending on a live external service.
+-   Replace in-memory storage with a relational database.
+-   Add authentication and role-based authorization.
+-   Add provider-specific webhook signature verification and replay
+    protection.
+-   Integrate the official Exoumic API after its documentation and event
+    contract are available.
+-   Add deployment configuration, structured logging, and broader
+    automated tests.
 
-## 12. Storage Limitation
+## Author
 
-The current story repository uses in-memory storage.
+**Abidur Rahman**
 
-This means:
-
-- Story data is shared between REST and GraphQL while the application is running.
-- Data is not permanently stored.
-- Restarting the application resets the story repository.
-
-A database such as PostgreSQL can be integrated in a future version for persistent storage.
-
-## 13. Future Improvements
-
-- Integrate the actual Exoumic API when its specifications are available.
-- Implement persistent database storage.
-- Add authentication and authorization.
-- Expand automated REST and GraphQL tests.
-- Add production deployment and monitoring.
-
-## 14. Author
-
-**Project:** Mini Audio-Story & Notification Gateway
-
-**Purpose:** Backend API integration, GraphQL, reverse API communication, webhook simulation, and automated testing.
-
-**Framework:** FastAPI
-
----
-
-*This project was developed as a backend integration and API engineering capstone.*
+GitHub: https://github.com/abidur963
