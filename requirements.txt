@@ -1,0 +1,9 @@
+
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+strawberry-graphql[fastapi]
+python-dotenv
+pydantic-settings
+pytest
